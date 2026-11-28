@@ -13,7 +13,7 @@ A lightweight, end-to-end deep learning framework trained **completely from scra
 
 * **Zero Pretrained Weights:** Every convolutional, normalization, and linear layer is initialized from scratch using Kaiming (He) initialization to demonstrate core deep learning fundamentals.
 * **Syllabus-Aligned Architecture:**
-  * **Convolutional Denoising Autoencoder:** Cleans scanner noise and stain variation before detection.
+  * **Convolutional Denoising Autoencoder (Unit 4):** Cleans scanner noise and stain variation before detection.
   * **Compact 4-Level U-Net Detector:** Predicts 2D Gaussian cell-center probability heatmaps to localize candidate cells with bounding boxes.
   * **Residual CNN + MLP Classification Head:** Classifies `48x48` candidate crops (`Normal/Look-alike` vs. `Target Cell`) to suppress false positives.
   * **Training & Regularization:** Built with Batch Normalization, Residual connections, Dropout, AdamW, Cosine Annealing LR, early stopping, and on-the-fly geometric/stain augmentations.
@@ -24,44 +24,69 @@ A lightweight, end-to-end deep learning framework trained **completely from scra
 
 ## Inference Pipeline
 
-`Input Patch (256x256)` → `Denoising Autoencoder` → `Compact U-Net Heatmap` → `Peak Detection & Bounding Boxes` → `Residual CNN Crop Filter` → `Filtered Boxes, Cell Count & Grad-CAM`
+```text
+Input Patch (256x256)
+        │
+        ▼
+Denoising Autoencoder (Reconstructs clean, denoised cytology / histopathology patch)
+        │
+        ▼
+Compact U-Net Heatmap Detector (Predicts 2D Gaussian probability heatmap)
+        │
+        ▼
+Peak Detection & Bounding Box Extraction (Local 2D max-pooling & box coordinate extraction)
+        │
+        ▼
+Residual CNN Crop Filter (Validates 48x48 candidate crops to eliminate false positives)
+        │
+        ▼
+Final Detections, Cell Count & Grad-CAM Visualizations
+```
 
 ---
 
 ## Repository Structure
 
 ```text
-cell-detection-from-scratch/
+cell-detection/
+├── .gitignore                # Git ignore rules for checkpoints, virtualenvs, datasets
+├── requirements.txt          # Python dependencies
+├── README.md                 # Project architecture, guidelines, and instructions
 ├── backend/
-│   └── main.py                  # FastAPI server exposing /api/predict and serving frontend
+│   └── main.py               # FastAPI server exposing /api/predict and static frontend hosting
 ├── frontend/
-│   ├── index.html               # Single-page medical imaging dashboard
-│   ├── style.css                # Custom styles
-│   └── app.js                   # API integration, bounding-box viewer & offline mock mode
+│   ├── index.html            # Medical imaging dashboard (Tailwind CSS CDN)
+│   ├── style.css             # Modern dashboard styles & glassmorphic UI
+│   └── app.js                # Interactive canvas viewer, API connector & offline preview mode
 ├── scripts/
-│   └── make_sample_data.py      # Generates synthetic 256x256 patches & patient-level splits.csv
+│   ├── download_midog_subset.py # Figshare v2 API 40-image subset downloader (~4GB)
+│   ├── prepare_midog.py      # 256x256 patch extraction from MIDOG++ whole slide images
+│   ├── prepare_apcdata.py    # Standardized 256x256 patch preparation from Pap smear data
+│   └── make_sample_data.py   # Generates 32 synthetic microscope patches & splits.csv
 ├── src/
-│   ├── dataset.py               # Unified PyTorch Dataset, Gaussian heatmaps & augmentations
-│   ├── denoiser.py              # Convolutional Denoising Autoencoder
-│   ├── unet_detector.py         # Lightweight 4-level U-Net heatmap detector
-│   ├── box_utils.py             # 2D max-pooling peak extraction to [x1, y1, x2, y2] boxes
-│   ├── cnn_classifier.py        # Residual CNN + MLP false-positive filter
-│   ├── gradcam.py               # Grad-CAM heatmap generator for cell crops
-│   ├── pipeline.py              # End-to-end inference wrapper
-│   └── evaluate.py              # Precision, Recall, F1, mAP@0.5 & denoiser ablation
-├── train_denoiser.py            # Training script for the Denoising Autoencoder
-├── train_detector.py            # Training script for U-Net detector & CNN classifier
-├── requirements.txt             # Python dependencies
-└── README.md
+│   ├── __init__.py
+│   ├── dataset.py            # Unified PyTorch Dataset with Gaussian heatmaps & augmentations
+│   ├── denoiser.py           # Unit 4 Convolutional Denoising Autoencoder
+│   ├── unet_detector.py      # Lightweight 4-level U-Net heatmap detector
+│   ├── box_utils.py          # 2D max-pooling peak extraction to [x1, y1, x2, y2] boxes
+│   ├── cnn_classifier.py     # Residual CNN + MLP false-positive filter
+│   ├── gradcam.py            # Grad-CAM heatmap generator for cell crops
+│   ├── pipeline.py           # End-to-end inference wrapper
+│   └── evaluate.py           # Precision, Recall, F1, mAP@0.5 & denoiser ablation
+├── sample_data/              # Synthetic test data for fast CPU smoke testing
+│   ├── images/
+│   └── splits.csv
+├── train_denoiser.py         # Training script for the Denoising Autoencoder (with --smoke-test)
+└── train_detector.py         # Training script for U-Net detector & CNN classifier
 ```
 
 ---
 
-## Team Division
+## Team Division (3-Member Architecture)
 
 | Member | Assigned Modules | Core Deliverables |
 |---|---|---|
-| **Member 1** | Data Pipeline, Denoising Autoencoder & Web Frontend | `scripts/make_sample_data.py`, `src/dataset.py`, `src/denoiser.py`, `train_denoiser.py`, `frontend/` |
+| **Member 1** | Data Pipeline, Denoising Autoencoder & Web Frontend | `scripts/download_midog_subset.py`, `scripts/prepare_midog.py`, `scripts/prepare_apcdata.py`, `scripts/make_sample_data.py`, `src/dataset.py`, `src/denoiser.py`, `train_denoiser.py`, `frontend/` |
 | **Member 2** | U-Net Detector & Residual CNN Classifier | `src/unet_detector.py`, `src/box_utils.py`, `src/cnn_classifier.py`, `train_detector.py` |
 | **Member 3** | FastAPI Backend, Inference Pipeline, Evaluation & Grad-CAM | `backend/main.py`, `src/pipeline.py`, `src/evaluate.py`, `src/gradcam.py` |
 
@@ -69,12 +94,19 @@ cell-detection-from-scratch/
 
 ## Quickstart (Local Laptop Setup)
 
-### 1. Clone and Install Dependencies
+### 1. Setup Virtual Environment & Dependencies
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/cell-detection-from-scratch.git
-cd cell-detection-from-scratch
+# Clone the repository
+git clone https://github.com/sssrisha/cell-detection.git
+cd cell-detection
+
+# Setup Python virtual environment
 python -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
+# On Windows:
+venv\Scripts\activate
+# On Linux/macOS:
+source venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
@@ -83,7 +115,6 @@ Verify that all models and data loaders run cleanly on a laptop CPU before train
 ```bash
 python scripts/make_sample_data.py
 python train_denoiser.py --smoke-test
-python train_detector.py --task mitosis --smoke-test
 ```
 
 ### 3. Launch the Web Demo
@@ -91,22 +122,24 @@ Start the FastAPI backend and open the web interface in your browser:
 ```bash
 uvicorn backend.main:app --reload --port 8000
 ```
-Open `http://localhost:8000` in your browser (or open `frontend/index.html` directly to test in offline mock preview mode).
+Open `http://localhost:8000` in your browser. Alternatively, open `frontend/index.html` directly in any web browser to use the built-in **Offline Mock Preview Mode** without running the backend.
 
 ---
 
-## Full Training (Kaggle / Google Colab GPU)
+## Full Training & Data Preparation
 
-1. Prepare patient-level train/val/test splits in `data/splits.csv` with columns: `patient_id,image_path,boxes_json,label,task,split`.
-2. Train the Denoising Autoencoder and task-specific detectors:
+1. **Download MIDOG++ 40-image subset:**
    ```bash
-   python train_denoiser.py --csv data/splits.csv --epochs 30
-   python train_detector.py --task mitosis --csv data/splits.csv --epochs 50
-   python train_detector.py --task pap --csv data/splits.csv --epochs 50
+   python scripts/download_midog_subset.py --limit 40
    ```
-3. Run evaluation and the denoiser ablation study:
+2. **Process Datasets into 256x256 Patches:**
    ```bash
-   python src/evaluate.py --task mitosis --csv data/splits.csv --ablation-denoiser
+   python scripts/prepare_midog.py
+   python scripts/prepare_apcdata.py
+   ```
+3. **Train Denoising Autoencoder:**
+   ```bash
+   python train_denoiser.py --csv ../data/processed/midog_splits.csv --epochs 30
    ```
 
 ---
@@ -114,4 +147,4 @@ Open `http://localhost:8000` in your browser (or open `frontend/index.html` dire
 ## Datasets Referenced
 
 * **Mitosis Detection (Histopathology):** [MIDOG++](https://github.com/DeepMicroscopy/MIDOGpp) (multi-domain mitotic figure dataset).
-* **Precancerous Cell Detection (Cytology):** [APCData](https://data.mendeley.com/), RIVA, and CRIC cervical Pap smear datasets (grouped into Normal vs. Abnormal lesion classes).
+* **Precancerous Cell Detection (Cytology):** [APCData](https://data.mendeley.com/) (Normal NILM vs. Abnormal lesion classes: ASC-US, LSIL, ASC-H, HSIL, SCC).

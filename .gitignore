@@ -1,0 +1,33 @@
+# Environments
+venv/
+env/
+.venv/
+*.env
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# PyTorch checkpoints & weights
+*.pt
+*.pth
+
+# Large microscopic image files
+*.tiff
+*.tif
+*.svs
+
+# Data directories
+raw_data/
+data/
+sample_data/images/
+checkpoints/
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+!sample_data/images/
+!sample_data/images/*

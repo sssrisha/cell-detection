@@ -1,0 +1,33 @@
+patient_id,image_path,boxes_json,label,task,split
+mitosis_patient_01,sample_data/images/synth_mitosis_00_pos.png,"[[129, 140, 177, 188]]",1,mitosis,train
+mitosis_patient_02,sample_data/images/synth_mitosis_01_pos.png,"[[116, 116, 160, 160]]",1,mitosis,train
+mitosis_patient_03,sample_data/images/synth_mitosis_02_pos.png,"[[136, 125, 184, 173]]",1,mitosis,train
+mitosis_patient_04,sample_data/images/synth_mitosis_03_pos.png,"[[111, 96, 153, 138]]",1,mitosis,train
+mitosis_patient_01,sample_data/images/synth_mitosis_04_pos.png,"[[136, 142, 182, 188]]",1,mitosis,train
+mitosis_patient_02,sample_data/images/synth_mitosis_05_pos.png,"[[67, 137, 119, 189]]",1,mitosis,train
+mitosis_patient_03,sample_data/images/synth_mitosis_06_pos.png,"[[85, 125, 135, 175]]",1,mitosis,train
+mitosis_patient_04,sample_data/images/synth_mitosis_07_pos.png,"[[73, 72, 117, 116]]",1,mitosis,train
+mitosis_patient_01,sample_data/images/synth_mitosis_08_neg.png,[],0,mitosis,train
+mitosis_patient_02,sample_data/images/synth_mitosis_09_neg.png,[],0,mitosis,test
+mitosis_patient_03,sample_data/images/synth_mitosis_10_neg.png,[],0,mitosis,val
+mitosis_patient_04,sample_data/images/synth_mitosis_11_neg.png,[],0,mitosis,test
+mitosis_patient_01,sample_data/images/synth_mitosis_12_neg.png,[],0,mitosis,train
+mitosis_patient_02,sample_data/images/synth_mitosis_13_neg.png,[],0,mitosis,train
+mitosis_patient_03,sample_data/images/synth_mitosis_14_neg.png,[],0,mitosis,train
+mitosis_patient_04,sample_data/images/synth_mitosis_15_neg.png,[],0,mitosis,test
+pap_patient_01,sample_data/images/synth_pap_00_abn.png,"[[80, 97, 138, 155]]",1,pap,train
+pap_patient_02,sample_data/images/synth_pap_01_abn.png,"[[87, 80, 137, 130]]",1,pap,train
+pap_patient_03,sample_data/images/synth_pap_02_abn.png,"[[71, 125, 119, 173]]",1,pap,val
+pap_patient_04,sample_data/images/synth_pap_03_abn.png,"[[108, 92, 162, 146]]",1,pap,train
+pap_patient_01,sample_data/images/synth_pap_04_abn.png,"[[85, 74, 135, 124]]",1,pap,val
+pap_patient_02,sample_data/images/synth_pap_05_abn.png,"[[122, 107, 176, 161]]",1,pap,train
+pap_patient_03,sample_data/images/synth_pap_06_abn.png,"[[83, 106, 141, 164]]",1,pap,train
+pap_patient_04,sample_data/images/synth_pap_07_abn.png,"[[121, 105, 171, 155]]",1,pap,train
+pap_patient_01,sample_data/images/synth_pap_08_norm.png,[],0,pap,train
+pap_patient_02,sample_data/images/synth_pap_09_norm.png,[],0,pap,train
+pap_patient_03,sample_data/images/synth_pap_10_norm.png,[],0,pap,val
+pap_patient_04,sample_data/images/synth_pap_11_norm.png,[],0,pap,train
+pap_patient_01,sample_data/images/synth_pap_12_norm.png,[],0,pap,test
+pap_patient_02,sample_data/images/synth_pap_13_norm.png,[],0,pap,test
+pap_patient_03,sample_data/images/synth_pap_14_norm.png,[],0,pap,train
+pap_patient_04,sample_data/images/synth_pap_15_norm.png,[],0,pap,val
