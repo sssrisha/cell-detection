@@ -1,0 +1,13 @@
+{
+  "model": "DenoisingAutoencoder",
+  "base_channels": 16,
+  "total_parameters": 47267,
+  "pretrained_weights": false,
+  "epochs_trained": 12,
+  "best_epoch": 11,
+  "test_samples": 145,
+  "test_mse": 0.000616,
+  "test_psnr_db": 32.1,
+  "test_ssim": 0.8334,
+  "training_time_seconds": 1401.99
+}
