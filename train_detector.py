@@ -7,6 +7,7 @@ Find the real CSV name inside sample_data/ (or data/) and pass it to --csv.
 import argparse, os
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from src.dataset import CellPatchDataset, collate_cell_patches
@@ -22,9 +23,13 @@ def dice_loss(logits, target, eps=1.0):
     return 1 - ((2 * inter + eps) / (union + eps)).mean()
 
 
-def heat_loss(logits, target, bce):
-    return bce(logits, target) + dice_loss(logits, target)
-
+def heat_loss(logits, target, bce=None):
+    w = 1.0 + 50.0 * target          # cell pixels count 50x more
+    bce_l = F.binary_cross_entropy_with_logits(logits, target, weight=w)
+    p = torch.sigmoid(logits)
+    inter = (p * target).sum()       # Dice over the whole batch
+    dice = 1 - (2 * inter + 1e-6) / (p.sum() + target.sum() + 1e-6)
+    return bce_l + dice
 
 def train_unet(train_dl, val_dl, epochs, lr, device):
     model = UNetDetector(in_ch=3).to(device)
