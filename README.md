@@ -122,7 +122,7 @@ Start the FastAPI backend and open the web interface in your browser:
 ```bash
 uvicorn backend.main:app --reload --port 8000
 ```
-Open `http://localhost:8000` in your browser. Alternatively, open `frontend/index.html` directly in any web browser to use the built-in **Offline Mock Preview Mode** without running the backend.
+Open `http://localhost:8000` in your browser. Predictions require the real FastAPI backend and compatible trained checkpoints; the frontend does not generate mock detections.
 
 ---
 
@@ -148,3 +148,31 @@ Open `http://localhost:8000` in your browser. Alternatively, open `frontend/inde
 
 * **Mitosis Detection (Histopathology):** [MIDOG++](https://github.com/DeepMicroscopy/MIDOGpp) (multi-domain mitotic figure dataset).
 * **Precancerous Cell Detection (Cytology):** [APCData](https://data.mendeley.com/) (Normal NILM vs. Abnormal lesion classes: ASC-US, LSIL, ASC-H, HSIL, SCC).
+
+---
+
+## Backend and Checkpoint Integration
+
+Place trained checkpoints in one of these locations:
+
+* Denoiser: `checkpoints/denoiser.pt` or `results/denoiser.pt`
+* U-Net: `results/unet.pt` or `checkpoints/unet.pt`
+* CNN classifier: `results/classifier.pt` or `checkpoints/classifier.pt`
+
+The denoiser checkpoint must contain `model_state_dict` or `state_dict`. The U-Net and classifier checkpoints may be raw state dictionaries or dictionaries containing `model_state_dict` or `state_dict`.
+
+API endpoints:
+
+* `GET /api/health`
+* `GET /api/models/status`
+* `POST /api/predict`
+
+Evaluation:
+
+```powershell
+python src/evaluate.py --csv sample_data/splits.csv --task mitosis --split test
+python src/evaluate.py --csv sample_data/splits.csv --task pap --split test
+python src/evaluate.py --csv sample_data/splits.csv --task all --split test --denoiser-ablation
+```
+
+Evaluation metrics are written to `results/evaluation_metrics.json`. Plots are written to `results/`. Evaluation exits with a clear error if trained checkpoints are missing or incompatible.

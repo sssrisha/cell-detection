@@ -1,8 +1,7 @@
 /**
  * CytoVision AI - Medical Imaging Frontend Dashboard
  * 
- * Interacts with FastAPI backend (/api/predict) or seamlessly falls back
- * to Offline Mock Preview Mode when backend is offline.
+ * Interacts with the real FastAPI backend (/api/predict).
  */
 
 // Application State
@@ -16,7 +15,8 @@ const state = {
   includeGradcam: true,
   showGradcamOverlay: false,
   lastDetections: [],
-  backendUrl: "http://localhost:8000"
+  backendUrl: "",
+  gradcamImage: null
 };
 
 // DOM Elements
@@ -65,7 +65,19 @@ async function checkBackendHealth() {
     clearTimeout(timeoutId);
 
     if (resp.ok) {
-      setBackendStatus(true);
+      let modelsReady = true;
+      try {
+        const modelsResp = await fetch(`${state.backendUrl}/api/models/status`, {
+          signal: controller.signal
+        });
+        if (modelsResp.ok) {
+          const models = await modelsResp.json();
+          modelsReady = Boolean(models.ready);
+        }
+      } catch (err) {
+        modelsReady = false;
+      }
+      setBackendStatus(resp.ok, modelsReady);
       return;
     }
   } catch (err) {
@@ -74,15 +86,21 @@ async function checkBackendHealth() {
   setBackendStatus(false);
 }
 
-function setBackendStatus(online) {
+function setBackendStatus(online, modelsReady = true) {
   state.isBackendOnline = online;
   if (online) {
-    elements.statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-    elements.statusText.textContent = "Backend Online";
-    elements.statusBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-400";
+    if (modelsReady) {
+      elements.statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+      elements.statusText.textContent = "Models Ready";
+      elements.statusBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-400";
+    } else {
+      elements.statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
+      elements.statusText.textContent = "Backend Online - Models Missing";
+      elements.statusBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300";
+    }
   } else {
     elements.statusDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-    elements.statusText.textContent = "Preview Mode (Backend Offline)";
+    elements.statusText.textContent = "Backend Offline";
     elements.statusBadge.className = "flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300";
   }
 }
@@ -321,67 +339,25 @@ async function runDetection() {
       setLoading(false);
       return;
     }
-  } catch (e) {
-    // Backend fetch failed -> Switch smoothly to Offline Mock Preview Mode
-  }
-
-  // Offline Mock Preview Mode
-  setBackendStatus(false);
-  const elapsed = Math.round(performance.now() - startTime + 38);
-  const mockData = generateRealisticMockDetections();
-  processPredictionResults(mockData, elapsed, "Offline Preview");
-  setLoading(false);
-}
-
-// Generate realistic detections when backend is offline
-function generateRealisticMockDetections() {
-  const isMitosis = state.currentTask === "mitosis";
-  const detections = [];
-
-  if (isMitosis) {
-    // 1 primary mitotic figure near center
-    detections.push({
-      id: "cell_01",
-      label: "Mitotic Figure",
-      task: "mitosis",
-      bbox: [106, 106, 150, 150],
-      confidence: 0.935,
-      is_mitosis: true
-    });
-    // Optional secondary candidate
-    if (Math.random() > 0.45) {
-      detections.push({
-        id: "cell_02",
-        label: "Mitotic Figure",
-        task: "mitosis",
-        bbox: [175, 55, 215, 95],
-        confidence: 0.742,
-        is_mitosis: true
-      });
+    let detail = `Prediction request failed (${resp.status})`;
+    try {
+      const errorData = await resp.json();
+      detail = errorData.detail || detail;
+    } catch (e) {
+      // Keep the status-based message.
     }
-  } else {
-    // 1 abnormal cervical precancerous cell
-    detections.push({
-      id: "cell_01",
-      label: "Abnormal Cytology (Lesion)",
-      task: "pap",
-      bbox: [104, 104, 156, 156],
-      confidence: 0.912,
-      is_mitosis: false
-    });
+    throw new Error(detail);
+  } catch (e) {
+    setBackendStatus(false);
+    alert(e instanceof Error ? e.message : "Backend inference failed.");
+  } finally {
+    setLoading(false);
   }
-
-  return {
-    task: state.currentTask,
-    detections: detections,
-    inference_time_ms: 42.5,
-    denoiser_applied: state.useDenoiser,
-    gradcam_generated: state.includeGradcam
-  };
 }
 
 function processPredictionResults(data, timeElapsed, modeLabel) {
   state.lastDetections = data.detections || [];
+  state.gradcamImage = data.gradcam_generated ? data.gradcam_image : null;
   renderAnnotatedImage();
 
   const filtered = state.lastDetections.filter(d => d.confidence >= state.confidenceThreshold);
@@ -405,25 +381,13 @@ function renderAnnotatedImage() {
 
   const filteredDetections = state.lastDetections.filter(d => d.confidence >= state.confidenceThreshold);
 
-  // 1. Draw Grad-CAM overlay if requested
-  if (state.showGradcamOverlay && filteredDetections.length > 0) {
-    filteredDetections.forEach(det => {
-      const [x1, y1, x2, y2] = det.bbox;
-      const cx = (x1 + x2) / 2;
-      const cy = (y1 + y2) / 2;
-      const radius = Math.max(x2 - x1, y2 - y1) * 0.9;
-
-      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius);
-      grad.addColorStop(0, "rgba(239, 68, 68, 0.65)");   // Red hot core
-      grad.addColorStop(0.4, "rgba(245, 158, 11, 0.45)"); // Amber
-      grad.addColorStop(0.7, "rgba(59, 130, 246, 0.25)");  // Cyan/Blue
-      grad.addColorStop(1, "rgba(15, 23, 42, 0)");        // Transparent
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-    });
+  // 1. Draw the genuine server-generated Grad-CAM when available.
+  if (state.showGradcamOverlay && state.gradcamImage) {
+    const gradcam = new Image();
+    gradcam.onload = () => {
+      ctx.drawImage(gradcam, 0, 0, 256, 256);
+    };
+    gradcam.src = state.gradcamImage;
   }
 
   // 2. Draw Bounding Boxes and Label Pills
