@@ -1,290 +1,264 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CytoVision AI - From-Scratch Microscope Cell Detection</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pathology Review Workstation</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- Fallback relative stylesheet if opened directly via file:// -->
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
-
-  <!-- Header -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between shadow-lg">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-500 to-indigo-600 flex items-center justify-center shadow-md shadow-teal-500/20 text-white font-bold text-xl">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9" stroke-width="2" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v5l3 3" />
-        </svg>
-      </div>
-      <div>
-        <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-          CytoVision AI
-          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">From Scratch DL</span>
-        </h1>
-        <p class="text-xs text-slate-400">Mitotic Figures & Precancerous Cervical Cytology Detection</p>
-      </div>
-    </div>
-
-    <!-- Backend Status & Info -->
-    <div class="flex items-center gap-4">
-      <div id="backend-status-badge" class="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-slate-300">
-        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="status-dot"></span>
-        <span id="status-text">Checking Backend...</span>
-      </div>
-      <a href="https://github.com/sssrisha/cell-detection" target="_blank" class="text-xs text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1.5 border border-slate-800 hover:border-slate-700 px-3 py-1 rounded-lg">
-        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        GitHub
-      </a>
-    </div>
-  </header>
-
-  <!-- Main Grid Layout -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-    <!-- Left Controls Panel (4 Columns) -->
-    <aside class="lg:col-span-4 space-y-5">
-
-      <!-- Configuration Card -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          Inference Settings
-        </h2>
-
-        <!-- Task Selector -->
-        <div class="space-y-2">
-          <label class="text-xs font-medium text-slate-300">Target Clinical Task</label>
-          <div class="grid grid-cols-1 gap-2">
-            <button type="button" id="task-mitosis" class="task-btn active-task text-left p-3 rounded-xl border border-teal-500/50 bg-teal-500/10 hover:bg-teal-500/20 transition-all">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-white">Mitosis Detection</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300">MIDOG++</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">Histopathology tissue patches (H&E staining)</p>
-            </button>
-
-            <button type="button" id="task-pap" class="task-btn text-left p-3 rounded-xl border border-slate-800 bg-slate-800/40 hover:bg-slate-800 transition-all">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-white">Precancerous Cytology</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Pap Smear</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">Normal NILM vs. Dysplastic Cervical Cells</p>
-            </button>
-          </div>
+<body>
+  <div class="app-shell">
+    <!-- Top Utility Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="topbar-title">Pathology Review Workstation</h1>
+          <p class="topbar-subtitle">Quantitative Histopathology &amp; Cytology Patch Review</p>
         </div>
+      </div>
 
-        <!-- Image Uploader -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-medium text-slate-300">Microscope Image</label>
-            <span class="text-[10px] text-slate-400">256×256 PNG/JPG</span>
+      <div class="status-pills" aria-label="System readiness">
+        <div class="status-pill" id="pill-api" title="Backend API connectivity">
+          <span class="pill-dot"></span>
+          <span class="pill-label">API</span>
+          <span class="pill-state">Checking</span>
+        </div>
+        <div class="status-pill" id="pill-denoiser" title="Unit 4 Denoising Autoencoder">
+          <span class="pill-dot"></span>
+          <span class="pill-label">Denoiser</span>
+          <span class="pill-state">--</span>
+        </div>
+        <div class="status-pill" id="pill-unet" title="U-Net Localization Detector">
+          <span class="pill-dot"></span>
+          <span class="pill-label">Detector</span>
+          <span class="pill-state">--</span>
+        </div>
+        <div class="status-pill" id="pill-classifier" title="CNN Candidate Classifier">
+          <span class="pill-dot"></span>
+          <span class="pill-label">Classifier</span>
+          <span class="pill-state">--</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workstation -->
+    <main class="workstation-grid">
+      <!-- Left Control Rail -->
+      <aside class="rail-left" aria-label="Analysis controls">
+        <section class="panel">
+          <h2 class="panel-heading">Specimen &amp; Task</h2>
+          <div class="segmented-control" role="tablist" aria-label="Analysis task">
+            <button
+              type="button"
+              class="seg-btn active"
+              id="task-mitosis"
+              data-task="mitosis"
+              role="tab"
+              aria-selected="true"
+            >
+              H&amp;E Mitosis
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              id="task-pap"
+              data-task="pap"
+              role="tab"
+              aria-selected="false"
+            >
+              Pap Cytology
+            </button>
+          </div>
+          <p class="helper-text" id="task-description">
+            Screens 256&times;256 H&amp;E high-power fields for mitotic figures.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-heading">Slide Patch Input</h2>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload microscopy patch">
+            <input
+              type="file"
+              id="file-input"
+              accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff"
+              hidden
+            />
+            <div class="dropzone-icon" aria-hidden="true">&#8679;</div>
+            <p class="dropzone-title">Drop microscopy patch</p>
+            <p class="dropzone-sub">PNG, JPG, or TIFF &middot; resized to 256&times;256</p>
           </div>
 
-          <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-teal-500/60 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-800/30">
-            <input type="file" id="file-input" class="hidden" accept="image/png,image/jpeg,image/tiff">
-            <div class="flex flex-col items-center justify-center space-y-2 pointer-events-none">
-              <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              </div>
-              <p class="text-xs text-slate-300 font-medium">Drag & drop patch, or <span class="text-teal-400 underline">browse</span></p>
-              <p class="text-[11px] text-slate-400" id="file-chosen-name">No file selected</p>
-            </div>
+          <div class="file-meta" id="file-meta">
+            <span class="file-name" id="file-name">No patch loaded</span>
+            <span class="file-dims" id="file-dims">--</span>
           </div>
 
-          <!-- Quick Samples Selector -->
-          <div class="pt-1">
-            <p class="text-[11px] font-medium text-slate-400 mb-1.5">Quick-Load Sample Patch:</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="load-sample-mitosis" class="text-xs py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center justify-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-rose-400"></span> Sample Mitosis
+          <div class="sample-row">
+            <span class="sample-label">Synthetic Samples:</span>
+            <div class="sample-buttons">
+              <button type="button" class="btn-secondary btn-xs" id="btn-sample-mitosis">
+                Sample H&amp;E
               </button>
-              <button type="button" id="load-sample-pap" class="text-xs py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors flex items-center justify-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-teal-400"></span> Sample Pap Smear
+              <button type="button" class="btn-secondary btn-xs" id="btn-sample-pap">
+                Sample Pap
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Model Toggles -->
-        <div class="space-y-3 pt-2 border-t border-slate-800">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-xs font-medium text-slate-200 block">Unit 4 Denoising Autoencoder</span>
-              <span class="text-[11px] text-slate-400">Scanner artifact & stain cleanup</span>
+        <section class="panel">
+          <h2 class="panel-heading">Pipeline Parameters</h2>
+
+          <label class="toggle-row" for="toggle-denoiser">
+            <span>
+              <span class="toggle-title">Apply Denoiser</span>
+              <span class="toggle-sub">Pre-filter sensor &amp; stain grain</span>
+            </span>
+            <input type="checkbox" id="toggle-denoiser" checked />
+          </label>
+
+          <label class="toggle-row" for="toggle-gradcam">
+            <span>
+              <span class="toggle-title">Compute Grad-CAM</span>
+              <span class="toggle-sub">Saliency map on top candidate</span>
+            </span>
+            <input type="checkbox" id="toggle-gradcam" checked />
+          </label>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <label for="threshold-slider" class="toggle-title">Review Threshold</label>
+              <span class="threshold-value" id="threshold-value">0.50</span>
             </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" id="toggle-denoiser" class="sr-only peer" checked>
-              <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500"></div>
-            </label>
+            <input
+              type="range"
+              id="threshold-slider"
+              min="0.15"
+              max="0.90"
+              step="0.05"
+              value="0.50"
+            />
+            <p class="helper-text">
+              Candidates scored between the threshold and <strong>0.75</strong> are flagged as
+              <strong>Borderline</strong> for manual mimicker review.
+            </p>
           </div>
+        </section>
 
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-xs font-medium text-slate-200 block">Grad-CAM Explainability</span>
-              <span class="text-[11px] text-slate-400">Visual activation overlay</span>
+        <section class="panel panel-actions">
+          <button type="button" class="btn-primary" id="btn-analyze" disabled>
+            Analyze Slide Patch
+          </button>
+          <button type="button" class="btn-secondary" id="btn-export-note" disabled>
+            Export Note (.txt)
+          </button>
+          <div class="alert-banner" id="error-banner" hidden role="alert"></div>
+        </section>
+      </aside>
+
+      <!-- Center Interactive Slide Viewer -->
+      <section class="viewer-column" aria-label="Slide viewport">
+        <div class="viewer-toolbar">
+          <div class="toolbar-group">
+            <label class="toolbar-check">
+              <input type="checkbox" id="layer-detections" checked />
+              <span>Detections</span>
+            </label>
+
+            <label class="toolbar-check">
+              <input type="checkbox" id="layer-gradcam" checked />
+              <span>Grad-CAM</span>
+            </label>
+
+            <div class="opacity-control" title="Grad-CAM overlay opacity">
+              <span class="opacity-label">Opacity</span>
+              <input
+                type="range"
+                id="gradcam-opacity"
+                min="0"
+                max="100"
+                value="55"
+                aria-label="Grad-CAM opacity"
+              />
             </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" id="toggle-gradcam" class="sr-only peer" checked>
-              <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
-            </label>
+
+            <div class="source-toggle" role="group" aria-label="Image source layer">
+              <button type="button" class="src-btn active" id="src-original" data-src="original">
+                Original
+              </button>
+              <button type="button" class="src-btn" id="src-denoised" data-src="denoised" disabled>
+                Denoised
+              </button>
+            </div>
           </div>
-        </div>
 
-        <!-- Confidence Threshold Slider -->
-        <div class="space-y-2 pt-2 border-t border-slate-800">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-medium text-slate-300">Confidence Threshold</label>
-            <span class="text-xs font-mono font-semibold text-teal-400" id="conf-val">0.50</span>
-          </div>
-          <input type="range" id="conf-slider" min="0.10" max="0.95" step="0.05" value="0.50" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-teal-400">
-          <div class="flex justify-between text-[10px] text-slate-400">
-            <span>0.10 (High Recall)</span>
-            <span>0.95 (High Precision)</span>
-          </div>
-        </div>
-
-        <!-- Submit Button -->
-        <button type="button" id="btn-predict" class="w-full py-3 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-teal-500 to-indigo-600 hover:from-teal-400 hover:to-indigo-500 text-white shadow-lg shadow-teal-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-          <svg id="btn-spinner" class="hidden w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-          <span id="btn-text">Run Cell Detection</span>
-        </button>
-      </div>
-
-      <!-- Syllabus / Architecture Badge -->
-      <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400 space-y-1.5">
-        <p class="font-semibold text-slate-300 flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Strict Syllabus Compliance
-        </p>
-        <p>Zero pretrained weights & zero transfer learning. Full architecture initialized from scratch using Kaiming (He) normal initialization.</p>
-      </div>
-
-    </aside>
-
-    <!-- Right Results Panel (8 Columns) -->
-    <section class="lg:col-span-8 space-y-5">
-
-      <!-- Metrics Cards -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
-          <span class="text-xs text-slate-400 block">Candidate Cells</span>
-          <span class="text-2xl font-bold font-mono text-white mt-1 block" id="metric-cell-count">0</span>
-          <span class="text-[10px] text-teal-400">Above Threshold</span>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
-          <span class="text-xs text-slate-400 block">Avg Confidence</span>
-          <span class="text-2xl font-bold font-mono text-white mt-1 block" id="metric-avg-conf">0.0%</span>
-          <span class="text-[10px] text-indigo-400">Peak Probability</span>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
-          <span class="text-xs text-slate-400 block">Inference Time</span>
-          <span class="text-2xl font-bold font-mono text-white mt-1 block" id="metric-time">0 ms</span>
-          <span class="text-[10px] text-slate-400">End-to-End Pipeline</span>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
-          <span class="text-xs text-slate-400 block">Processing Mode</span>
-          <span class="text-sm font-bold text-amber-300 mt-2 block truncate" id="metric-mode">Ready</span>
-          <span class="text-[10px] text-slate-400" id="metric-mode-sub">Awaiting input</span>
-        </div>
-      </div>
-
-      <!-- Image Comparison Canvas Area -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-            Microscopic Visualization
-          </h2>
-
-          <!-- View Controls -->
-          <div class="flex items-center gap-2 text-xs">
-            <button type="button" id="toggle-gradcam-view" class="px-3 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-indigo-400"></span> Grad-CAM Heatmap
-            </button>
-            <button type="button" id="btn-download-png" class="px-3 py-1 rounded-lg border border-teal-500/40 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 transition-colors flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              Download Annotated PNG
+          <div class="toolbar-group">
+            <span class="zoom-readout" id="zoom-readout">100%</span>
+            <button type="button" class="btn-secondary btn-xs" id="btn-zoom-fit">Fit</button>
+            <button type="button" class="btn-secondary btn-xs" id="btn-export-png" disabled>
+              Export PNG
             </button>
           </div>
         </div>
 
-        <!-- Side-by-side Canvas Container -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Original Image View -->
-          <div class="space-y-2 text-center">
-            <span class="text-xs font-medium text-slate-400 block">Raw Microscope Input (256×256)</span>
-            <div class="relative aspect-square w-full max-w-[340px] mx-auto bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center shadow-inner">
-              <img id="raw-preview-img" class="w-full h-full object-cover hidden" alt="Raw Image">
-              <div id="raw-placeholder" class="text-slate-600 text-xs flex flex-col items-center">
-                <svg class="w-8 h-8 mb-1.5 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                No image loaded
-              </div>
-            </div>
+        <div class="viewport" id="viewport">
+          <canvas id="slide-canvas" width="512" height="512"></canvas>
+          <div class="viewport-empty" id="viewport-empty">
+            <p class="empty-title">No slide patch selected</p>
+            <p class="empty-sub">
+              Upload a 256&times;256 microscopy patch or load a synthetic sample from the left rail.
+            </p>
           </div>
+          <div class="viewport-hint">Scroll to zoom (50%&ndash;500%) &middot; Drag to pan</div>
+        </div>
+      </section>
 
-          <!-- Annotated Canvas View -->
-          <div class="space-y-2 text-center">
-            <span class="text-xs font-medium text-slate-400 block">Localized Bounding Boxes & Cell Labels</span>
-            <div class="relative aspect-square w-full max-w-[340px] mx-auto bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center shadow-inner">
-              <canvas id="annotated-canvas" width="256" height="256" class="w-full h-full object-contain hidden"></canvas>
-              <div id="annotated-placeholder" class="text-slate-600 text-xs flex flex-col items-center">
-                <svg class="w-8 h-8 mb-1.5 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                Run detection to visualize
-              </div>
-            </div>
+      <!-- Right Clinical Inspector -->
+      <aside class="rail-right" aria-label="Clinical inspector">
+        <section class="panel">
+          <h2 class="panel-heading">Clinical Observation Summary</h2>
+          <div class="summary-box" id="clinical-summary">
+            <p class="summary-lead">Awaiting patch analysis.</p>
+            <p class="summary-detail">
+              Load a microscopy patch and run analysis to review localized candidates and saliency maps.
+            </p>
           </div>
-        </div>
-      </div>
+          <dl class="metrics-strip">
+            <div class="metric-cell">
+              <dt>Candidates</dt>
+              <dd id="stat-total">--</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>High Conf</dt>
+              <dd id="stat-high">--</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Borderline</dt>
+              <dd id="stat-borderline">--</dd>
+            </div>
+            <div class="metric-cell">
+              <dt>Latency</dt>
+              <dd id="stat-latency">--</dd>
+            </div>
+          </dl>
+        </section>
 
-      <!-- Detections Table -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
-            Detected Cells & Coordinates
-          </h2>
-          <span class="text-xs text-slate-400" id="table-summary">0 cells detected</span>
-        </div>
+        <section class="panel panel-candidates">
+          <div class="candidates-header">
+            <h2 class="panel-heading">Candidate List</h2>
+            <span class="adjudication-progress" id="adjudication-progress">0 reviewed</span>
+          </div>
+          <div class="candidate-list" id="candidate-list">
+            <p class="empty-candidates">No candidates to display.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-800">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-800/60 text-slate-400 uppercase font-mono text-[10px]">
-              <tr>
-                <th class="py-2.5 px-3">Cell ID</th>
-                <th class="py-2.5 px-3">Class Label</th>
-                <th class="py-2.5 px-3">Bounding Box [x1, y1, x2, y2]</th>
-                <th class="py-2.5 px-3">Confidence</th>
-                <th class="py-2.5 px-3">Status</th>
-              </tr>
-            </thead>
-            <tbody id="detection-tbody" class="divide-y divide-slate-800 font-mono text-slate-300">
-              <tr>
-                <td colspan="5" class="py-6 text-center text-slate-500 font-sans text-xs">
-                  No cells detected yet. Click "Run Cell Detection" or load a sample image.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </section>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 bg-slate-900/40 text-center py-4 text-xs text-slate-400 mt-auto">
-    <p>CytoVision Deep Learning Framework &bull; Medical Decision Support Research Prototype &bull; Zero Pretrained Weights</p>
-  </footer>
-
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js" onerror="this.onerror=null;this.src='app.js';"></script>
 </body>
 </html>

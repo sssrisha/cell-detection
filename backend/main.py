@@ -103,6 +103,7 @@ async def predict(
     use_denoiser: bool = Form(True),
     include_gradcam: bool = Form(True),
     conf_threshold: float = Form(0.50),
+    use_tta: bool = Form(True),
 ):
     if pipeline is None:
         raise HTTPException(status_code=503, detail="Inference pipeline is unavailable")
@@ -133,6 +134,7 @@ async def predict(
             use_denoiser=use_denoiser,
             include_gradcam=include_gradcam,
             conf_threshold=conf_threshold,
+            use_tta=use_tta,
         )
     except HTTPException:
         raise

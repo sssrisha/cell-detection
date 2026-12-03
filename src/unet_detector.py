@@ -36,6 +36,14 @@ class UNetDetector(nn.Module):
         self.u1 = nn.ConvTranspose2d(2*b, b, 2, stride=2)
         self.d1 = ResBlock(2*b, b)
         self.out = nn.Conv2d(b, 1, 1)
+        self.apply(self._init)
+
+    @staticmethod
+    def _init(m):
+        if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d, nn.Linear)):
+            nn.init.kaiming_normal_(m.weight, nonlinearity="relu")
+            if m.bias is not None:
+                nn.init.zeros_(m.bias)
 
     def forward(self, x):
         e1 = self.e1(x)
